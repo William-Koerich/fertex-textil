@@ -18,6 +18,7 @@ import {
   pgTable,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
   boolean,
 } from 'drizzle-orm/pg-core'
@@ -53,6 +54,8 @@ export const profiles = pgTable(
   },
   (t) => [
     check('fertex_profiles_whatsapp_check', sql`${t.whatsapp} ~ '^[0-9]{10,15}$'`),
+    // A loja tem um único vendedor (Fernando): o banco não aceita um segundo perfil de vendedor
+    uniqueIndex('fertex_profiles_um_vendedor_idx').on(t.perfil).where(sql`${t.perfil} = 'vendedor'`),
     // Cada usuário lê apenas o próprio perfil. A criação é feita pelo trigger fertex_on_auth_user_created.
     pgPolicy('fertex_profiles_select_proprio', {
       for: 'select',

@@ -1,8 +1,6 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useLocation } from 'react-router'
-import { ShoppingCart, Store } from 'lucide-react'
-import type { Perfil } from '@db/schema'
 import { useAuth } from '@/contexts/AuthContext'
 import { mensagemErro } from '@/lib/errors'
 import { Input } from '@/components/ui/Field'
@@ -12,12 +10,7 @@ import { AuthLayout } from './AuthLayout'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
-const opcoes: { valor: Perfil; titulo: string; descricao: string; icon: typeof Store }[] = [
-  { valor: 'vendedor', titulo: 'Vendedor', descricao: 'Cadastro produtos e acompanho minhas vendas', icon: Store },
-  { valor: 'comprador', titulo: 'Comprador', descricao: 'Navego pela loja e faço pedidos', icon: ShoppingCart },
-]
-
-type Erros = Partial<Record<'nome' | 'email' | 'senha' | 'confirmacao' | 'perfil', string>>
+type Erros = Partial<Record<'nome' | 'email' | 'senha' | 'confirmacao', string>>
 
 export default function SignupPage() {
   const { signUp } = useAuth()
@@ -26,9 +19,6 @@ export default function SignupPage() {
   const [senha, setSenha] = useState('')
   const [confirmacao, setConfirmacao] = useState('')
   const location = useLocation()
-  // Quem chega pela loja/carrinho já começa como comprador
-  const vindoDaLoja = /^\/(carrinho|loja)/.test((location.state as { from?: string } | null)?.from ?? '')
-  const [perfil, setPerfil] = useState<Perfil | null>(vindoDaLoja ? 'comprador' : null)
   const [erros, setErros] = useState<Erros>({})
   const [erro, setErro] = useState<string | null>(null)
   const [enviando, setEnviando] = useState(false)
@@ -41,14 +31,13 @@ export default function SignupPage() {
     if (!EMAIL_RE.test(email.trim())) novos.email = 'Informe um e-mail válido.'
     if (senha.length < 6) novos.senha = 'A senha deve ter pelo menos 6 caracteres.'
     if (confirmacao !== senha) novos.confirmacao = 'As senhas não conferem.'
-    if (!perfil) novos.perfil = 'Escolha como você vai usar o app.'
     setErros(novos)
-    if (Object.keys(novos).length || !perfil) return
+    if (Object.keys(novos).length) return
 
     setErro(null)
     setEnviando(true)
     try {
-      const logado = await signUp({ nome, email, senha, perfil })
+      const logado = await signUp({ nome, email, senha, perfil: 'comprador' })
       if (!logado) setConfirmarEmail(true)
     } catch (err) {
       setErro(mensagemErro(err))
@@ -76,38 +65,6 @@ export default function SignupPage() {
     <AuthLayout title="Criar conta" subtitle="Leva menos de um minuto.">
       <form onSubmit={onSubmit} noValidate className="space-y-4">
         {erro && <Alert>{erro}</Alert>}
-
-        <fieldset>
-          <legend className="mb-1.5 text-sm font-medium text-slate-700 dark:text-slate-300">Eu sou</legend>
-          <div className="grid grid-cols-2 gap-3" role="radiogroup">
-            {opcoes.map(({ valor, titulo, descricao, icon: Icon }) => {
-              const sel = perfil === valor
-              return (
-                <label
-                  key={valor}
-                  className={`flex cursor-pointer flex-col gap-1 rounded-xl border-2 p-3 transition-colors has-focus-visible:ring-2 has-focus-visible:ring-brand-500 ${
-                    sel
-                      ? 'border-brand-600 bg-brand-50 dark:bg-brand-950/50'
-                      : 'border-slate-200 hover:border-slate-300 dark:border-slate-700 dark:hover:border-slate-600'
-                  }`}
-                >
-                  <input
-                    type="radio"
-                    name="perfil"
-                    value={valor}
-                    checked={sel}
-                    onChange={() => setPerfil(valor)}
-                    className="sr-only"
-                  />
-                  <Icon className={`h-6 w-6 ${sel ? 'text-brand-600 dark:text-brand-400' : 'text-slate-400'}`} aria-hidden />
-                  <span className="font-semibold">{titulo}</span>
-                  <span className="text-xs text-slate-500 dark:text-slate-400">{descricao}</span>
-                </label>
-              )
-            })}
-          </div>
-          {erros.perfil && <p className="mt-1.5 text-sm text-red-600 dark:text-red-400">{erros.perfil}</p>}
-        </fieldset>
 
         <Input label="Nome" autoComplete="name" value={nome} onChange={(e) => setNome(e.target.value)} error={erros.nome} />
         <Input

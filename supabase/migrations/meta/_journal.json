@@ -204,6 +204,13 @@
       "when": 1792324035376,
       "tag": "0028_funcoes_lucro",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1796260239428,
+      "tag": "0029_um_vendedor",
+      "breakpoints": true
     }
   ]
 }
